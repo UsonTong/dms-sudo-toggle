@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+TARGET_USER="usontong"
+SUDOERS_FILE="/etc/sudoers.d/90-sudo-on-usontong"
+MARKER="# Managed by sudo-on/sudo-off for ${TARGET_USER}"
+VISUDO="/usr/bin/visudo"
+
+if [[ ${PKEXEC_UID:-} != "$(id -u "${TARGET_USER}")" ]]; then
+  echo "sudo-on-polkit is configured for ${TARGET_USER}; refusing PKEXEC_UID=${PKEXEC_UID:-unset}." >&2
+  exit 1
+fi
+
+if [[ ! -x "${VISUDO}" ]]; then
+  echo "${VISUDO} is not available; cannot safely edit sudoers." >&2
+  exit 1
+fi
+
+tmp_file=$(mktemp)
+cleanup() {
+  rm -f "${tmp_file}"
+}
+trap cleanup EXIT
+
+cat >"${tmp_file}" <<EOF
+${MARKER}
+# Temporary passwordless sudo for ${TARGET_USER}; remove with sudo-off.
+${TARGET_USER} ALL=(ALL:ALL) NOPASSWD: ALL
+EOF
+chmod 0440 "${tmp_file}"
+
+"${VISUDO}" -cf "${tmp_file}" >/dev/null
+
+if [[ -e "${SUDOERS_FILE}" ]]; then
+  if ! grep -qxF "${MARKER}" "${SUDOERS_FILE}"; then
+    echo "Refusing to overwrite unmanaged file: ${SUDOERS_FILE}" >&2
+    exit 1
+  fi
+fi
+
+install -o root -g root -m 0440 "${tmp_file}" "${SUDOERS_FILE}"
+if ! "${VISUDO}" -cf /etc/sudoers >/dev/null; then
+  rm -f "${SUDOERS_FILE}"
+  echo "Installed sudoers fragment failed validation and was removed." >&2
+  exit 1
+fi
+
+echo "sudo-on enabled. Run sudo-off or reboot to disable it."

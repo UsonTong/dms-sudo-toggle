@@ -1,0 +1,13 @@
+[Unit]
+Description=LXQt Polkit Authentication Agent
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/libexec/lxqt-policykit-agent
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target

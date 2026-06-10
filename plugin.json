@@ -1,0 +1,29 @@
+{
+  "id": "dmsSudoToggle",
+  "name": "Sudo Toggle",
+  "description": "Dankbar toggle for the local sudo-on and sudo-off commands.",
+  "category": "utilities",
+  "version": "0.1.0",
+  "author": "usontong",
+  "icon": "admin_panel_settings",
+  "type": "widget",
+  "component": "./SudoToggleWidget.qml",
+  "settings": "./Settings.qml",
+  "capabilities": [
+    "dankbar-widget"
+  ],
+  "compositors": [
+    "any"
+  ],
+  "distro": [
+    "any"
+  ],
+  "dependencies": [
+    "dms"
+  ],
+  "permissions": [
+    "process",
+    "settings_read",
+    "settings_write"
+  ]
+}
